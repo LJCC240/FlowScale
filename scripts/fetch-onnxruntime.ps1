@@ -1,22 +1,15 @@
 # Downloads the official prebuilt ONNX Runtime for Windows x64 into _deps\
 # and prints the directory to pass to CMake as ONNXRUNTIME_ROOT_DIR.
-#   powershell -ExecutionPolicy Bypass -File scripts\fetch-onnxruntime.ps1 [-Version 1.30.1]
-#
-# Why not the vcpkg port? The port compiles ORT from source (protobuf, abseil,
-# onnx ...) which takes hours; the official zip links identically and is what
-# the GitHub Actions workflow uses.
+
 param(
     [string]$Version = "1.31.0"
 )
 
 $ErrorActionPreference = "Stop"
-$ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is ~10x faster without the progress bar
+$ProgressPreference = 'SilentlyContinue'
 
-# SHA-256 of onnxruntime-win-x64-<Version>.zip as published on the release page.
 $knownSha = @{
-    $knownSha = @{
     "1.31.0" = "3958d8a44984160692c1b4ffd0de3cb48f8c39f9d34bb31e433db06e30b82195"
-}
 }
 
 $depsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "_deps"
@@ -28,15 +21,21 @@ if (Test-Path (Join-Path $root "include\onnxruntime_cxx_api.h")) {
     Write-Host $root
     exit 0
 }
+
 New-Item -ItemType Directory -Force -Path $depsDir | Out-Null
 
 $url = "https://github.com/FatelessAI/onnxruntime/releases/download/v$Version/onnxruntime-win-x64-$Version.zip"
+
 Write-Host "Downloading $url"
 Invoke-WebRequest -Uri $url -OutFile $zip
 
 if ($knownSha.ContainsKey($Version)) {
     $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($sha -ne $knownSha[$Version]) { Write-Error "SHA-256 mismatch: $sha (expected $($knownSha[$Version]))" }
+
+    if ($sha -ne $knownSha[$Version]) {
+        Write-Error "SHA-256 mismatch: $sha (expected $($knownSha[$Version]))"
+    }
+
     Write-Host "SHA-256 OK"
 }
 else {
@@ -45,9 +44,11 @@ else {
 
 Expand-Archive -Path $zip -DestinationPath $depsDir -Force
 Remove-Item -Force $zip
+
 if (-not (Test-Path (Join-Path $root "include\onnxruntime_cxx_api.h"))) {
     Write-Error "Unexpected archive layout: $root\include\onnxruntime_cxx_api.h not found"
 }
+
 Write-Host "ONNX Runtime $Version ready -> $root" -ForegroundColor Green
 Write-Host "Configure with:  cmake -B build -DFLOWSCALE_WITH_NEURAL=ON -DONNXRUNTIME_ROOT_DIR=`"$root`" ..."
 Write-Host $root
