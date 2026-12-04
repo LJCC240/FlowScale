@@ -6,7 +6,7 @@
 # onnx ...) which takes hours; the official zip links identically and is what
 # the GitHub Actions workflow uses.
 param(
-    [string]$Version = "1.30.1"
+    [string]$Version = "1.31.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,7 +14,9 @@ $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is ~10x faster wi
 
 # SHA-256 of onnxruntime-win-x64-<Version>.zip as published on the release page.
 $knownSha = @{
-    "1.30.1" = "9e70d829a7c2014c6f6d2889cd3578733c2e5bbe919e186b5f2038d59176ab13"
+    $knownSha = @{
+    "1.31.0" = "3958d8a44984160692c1b4ffd0de3cb48f8c39f9d34bb31e433db06e30b82195"
+}
 }
 
 $depsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "_deps"
@@ -28,7 +30,7 @@ if (Test-Path (Join-Path $root "include\onnxruntime_cxx_api.h")) {
 }
 New-Item -ItemType Directory -Force -Path $depsDir | Out-Null
 
-$url = "https://github.com/microsoft/onnxruntime/releases/download/v$Version/onnxruntime-win-x64-$Version.zip"
+$url = "https://github.com/FatelessAI/onnxruntime/releases/download/v$Version/onnxruntime-win-x64-$Version.zip"
 Write-Host "Downloading $url"
 Invoke-WebRequest -Uri $url -OutFile $zip
 
